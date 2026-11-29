@@ -7,9 +7,11 @@ including the ones that went against us.
 
 [![arXiv](https://img.shields.io/badge/arXiv-pending-lightgrey)](.) [![Model](https://img.shields.io/badge/%F0%9F%A4%97-model-ffd21e)](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) [![Benchmark](https://img.shields.io/badge/%F0%9F%A4%97-benchmark-orange)](https://huggingface.co/datasets/Aria27-Yukki/ANIMA-Bench) [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) [![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/To-Live-Is-to-Decay.pdf)
 
+<img src="promo/anima-promo.png" alt="ANIMA — To Live Is to Decay" width="100%">
+
 </div>
 
-> **Life is not a capability you can add. It is a shape of loss you cannot avoid.**
+> **Everything that lives will die. We define birth from the curve of that death.**
 
 The paper is *To Live Is to Decay*. ANIMA is the project that paper comes from: an attempt to build a
 digital entity that must **pay** to keep itself from degrading, and to measure that payment instead of
@@ -76,7 +78,7 @@ determined by world state.
 - **Paired, not absolute.** Same entity, same probes. Absolute loss mixes in base-model capability,
   vocabulary, tokenisation, probe difficulty — none of which say whether *this* entity is still
   maintaining itself.
-- **Relative to birth.** $D(0)=0$ always. A weak entity and a strong one both start at zero.
+- **Relative to birth.** $D(0)=0$ always — birth *is* the zero point of the curve. A weak entity and a strong one both start at zero.
 - **Probes are identity.** The probe set is frozen and never replaced. Letting it drift turns $D$ into
   a number you can lower at will.
 
