@@ -16,6 +16,36 @@ written to run one machine, and it still does.
 | `export_ckpt.py` | turn a training checkpoint into a portable delta (safetensors) | seconds |
 | `export_benchmark.py` | serialise the worlds and probe sets as JSONL | ~1 min |
 | `desire_engine_demo.py` | 20k-step self-check of the thermal bath | seconds |
+| `run_scale_ladder.ps1` | the 135M → 360M → 1.7B ladder, three rungs, resumable | ~7 h total on one 8 GB card |
+| `reeval_ckpt.py` | re-score a saved checkpoint without retraining | eval time only |
+| `memprobe_train.py` | does one training step fit? report peak VRAM and step time | ~30 s |
+
+### Two things the ladder taught us about running this code
+
+**A model that does not fit does not raise OOM.** It runs at 100% utilisation on ~40 W while the
+driver pages over PCIe. A 1.7B base in fp32 is 6.8 GiB of weights alone; with a 537M fp32 adapter it
+exceeds 8 GiB and never fails, it just crawls (84 s per eval batch, 43 h for a run that should take
+minutes). `memprobe_train.py` exists so this is measured in 30 s instead of discovered after 11 h.
+The fix is `E32_DTYPE=bf16`: the frozen base keeps its weights in bf16, the adapter stays fp32 in
+both parameters and gradients. Measured effect on 135M at 60 steps: every probe moves by less than
+0.007, well inside the 0.0566 floor. The dtype goes into both filenames, so bf16 results never
+overwrite fp32 ones.
+
+**Checkpoints must be written during training, not after it.** Twice a multi-hour run was killed
+(once in eval, once by a reboot mid-training) and lost everything, because the only save happened at
+the end. `E32_CKPT_EVERY` writes an atomic `.pt_part` every N steps, and `E32_RESUME` restores the
+adapter, the optimizer state, the step counter and the data-order RNG. The resumed leg is bit-for-bit
+the same experiment: `python _eval_ckpt`-style re-scoring of a 20-step save resumed to 60 steps
+reproduces an uninterrupted 60-step run exactly. If `E32_RESUME` names a file that does not exist the
+script refuses to start, because a silent fresh run produces a result that looks resumed and is not.
+
+### Scores depend on one flag you should know about
+
+The probe prefix is `world passage + question`. So `direct` measures retrieval from the passage, not
+storage in the weights — which is why it reaches 0.91 at 1.7B. `--no-context` removes the passage
+from the probe only; do not read its near-chance output as "nothing was stored", because the training
+rows always contain the passage and the probe then sits off the training distribution. That measurement
+is reported in the paper and ruled invalid for exactly this reason.
 
 `e32c_cross_time.py` imports `e32_gen.py` as a module. Keep them in the same directory.
 
