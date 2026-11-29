@@ -14,6 +14,8 @@ written to run one machine, and it still does.
 | `thermal_bath.py` | Langevin noise source used by `e30b_gen.py` | — |
 | `andor_space.py` | AND-OR world variant used by `e30b_gen.py` | — |
 | `export_ckpt.py` | turn a training checkpoint into a portable delta (safetensors) | seconds |
+| `export_benchmark.py` | serialise the worlds and probe sets as JSONL | ~1 min |
+| `desire_engine_demo.py` | 20k-step self-check of the thermal bath | seconds |
 
 `e32c_cross_time.py` imports `e32_gen.py` as a module. Keep them in the same directory.
 
@@ -28,6 +30,26 @@ Tested with Python 3.13, torch 2.6.0+cu124, a single RTX 4060 Ti (8 GB). CPU wil
 
 The scripts read and write only inside `./results/home` next to themselves; no absolute paths, no
 environment variables required.
+
+## The desire engine
+
+`thermal_bath.py` is the one component in this release whose measured effect is **exactly zero**: in
+phase 1, three arms with and without the bath came out identical in mean, variance and path at n = 8.
+
+It is published anyway, and treated at length in [desire-engine.md](desire-engine.md), because a clean
+zero is a calibration point. The file is a real piece of machinery — an Ornstein–Uhlenbeck process fed
+by the CPU's hardware entropy source, with three disciplines (unbiased, independent of the system's
+hunger, reproducible-but-unpredictable) and a self-check that reports which entropy source it actually
+used.
+
+The honest finding inside it is worth reading before anyone tries to make it into a "random desire":
+the first version stepped with the host's wall-clock interval, and at the training loop's real 0.116 s
+that turns the process into white noise (lag-1 = 9.2e-06). The bath now owns its clock.
+
+```bash
+python thermal_bath.py --verify      # D1, colour, entropy source, fallback count
+python desire_engine_demo.py         # 20k steps + a 500-draw trace
+```
 
 ## Reproducing the three headline numbers
 
@@ -76,7 +98,10 @@ Two probe geometries exist and must not be mixed:
 parameters of full delta over the last eight layers of SmolLM2-135M.
 https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M
 
-`export_ckpt.py` produces that artifact from a training checkpoint.
+The benchmark worlds and probe sets are published separately:
+https://huggingface.co/datasets/Aria27-Yukki/ANIMA-Bench — regenerate them with `export_benchmark.py`.
+
+`export_ckpt.py` produces the weight artifact from a training checkpoint.
 
 ## What is deliberately not here
 
