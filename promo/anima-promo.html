@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ANIMA · To Live Is to Decay</title>
+<style>
+  :root {
+    --ink: #08090B;
+    --bone: #ECE9E2;
+    --bone-dim: rgba(236, 233, 226, 0.64);
+    --bone-faint: rgba(236, 233, 226, 0.36);
+    --line: rgba(236, 233, 226, 0.14);
+    --line-soft: rgba(236, 233, 226, 0.07);
+    --ice: #7FD4E8;
+    --ember: #E8A54B;
+    --rust: #C4573F;
+    --teal: #60A89E;
+    --serif: "Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+    --sans: "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --mono: "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--bone);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    padding: 56px 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(680px 520px at 14% 12%, rgba(127, 212, 232, 0.14), transparent 70%),
+      radial-gradient(560px 460px at 88% 28%, rgba(232, 165, 75, 0.11), transparent 70%),
+      radial-gradient(640px 420px at 52% 96%, rgba(96, 168, 158, 0.10), transparent 70%),
+      var(--ink);
+  }
+  /* subtle architectural grid */
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(236, 233, 226, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(236, 233, 226, 0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+  }
+  .topbar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    font-family: var(--mono);
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bone-dim);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--bone);
+    font-weight: 600;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ice);
+    box-shadow: 0 0 14px var(--ice);
+  }
+  .main {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 56px;
+    align-items: center;
+    my: auto;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ice);
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: 86px;
+    line-height: 1.02;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+  h1 .it {
+    font-style: italic;
+    color: var(--ember);
+    font-weight: 500;
+  }
+  .thesis-zh {
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1.45;
+    color: var(--bone);
+    margin-bottom: 12px;
+  }
+  .thesis-zh em {
+    font-style: normal;
+    color: var(--ice);
+    border-bottom: 1px solid rgba(127, 212, 232, 0.45);
+    padding-bottom: 2px;
+  }
+  .thesis-en {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--bone-dim);
+    max-width: 640px;
+  }
+  /* right panel: vital sign + curve + numbers */
+  .panel {
+    background: rgba(236, 233, 226, 0.025);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--bone-dim);
+    border-bottom: 1px solid var(--line-soft);
+    padding-bottom: 12px;
+  }
+  .panel-head span:first-child { color: var(--ice); }
+  .formula {
+    font-family: var(--serif);
+    font-size: 24px;
+    color: var(--bone);
+    letter-spacing: 0.01em;
+    padding: 6px 0;
+  }
+  .formula .sub { font-size: 14px; font-family: var(--mono); color: var(--bone-dim); }
+  .chart-box {
+    position: relative;
+    height: 170px;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: rgba(8, 9, 11, 0.65);
+    padding: 12px;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .metric {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .metric .val {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--bone);
+    margin-bottom: 4px;
+  }
+  .metric .val.pos { color: var(--ice); }
+  .metric .val.neg { color: var(--rust); }
+  .metric .val.warm { color: var(--ember); }
+  .metric .lbl {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--bone-dim);
+  }
+  .footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--bone-dim);
+  }
+  .links {
+    display: flex;
+    gap: 28px;
+  }
+  .links span { color: var(--bone); }
+  .links b { color: var(--ice); font-weight: 500; }
+  .sig { color: var(--ember); letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid"></div>
+
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span><span>ANIMA · NATIVE DIGITAL LIFE</span></div>
+    <div>PHASE 1 PARADIGM · WORKING PAPER · 2026</div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="kicker">D1–D4 · L1–L3 · MVO ARCHITECTURE</div>
+      <h1>To Live<br>Is to <span class="it">Decay</span></h1>
+      <div class="thesis-zh">活着就一定会死。<br>我们从死亡的曲线里<em>定义新生</em>。</div>
+      <div class="thesis-en">
+        Every model that exists today is frozen: reset it and nothing is lost. What lives pays, every step, or decays into something else.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span>D(t) · PROBE LOSS GROWTH</span>
+        <span>DEATH LINE D* = ln 2</span>
+      </div>
+
+      <div class="formula">
+        <i>D</i>(<i>t</i>) = log [ <i>L</i><span class="sub">probe</span>(<i>t</i>) / <i>L</i><span class="sub">probe</span>(birth) ]
+      </div>
+
+      <div class="chart-box">
+        <svg viewBox="0 0 540 146" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <!-- death line ln 2 -->
+          <line x1="20" y1="26" x2="520" y2="26" stroke="#C4573F" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.85"/>
+          <text x="430" y="20" fill="#C4573F" font-family="Cascadia Mono, monospace" font-size="11">D* = ln 2 (0.693)</text>
+          <!-- baseline -->
+          <line x1="20" y1="126" x2="520" y2="126" stroke="rgba(236,233,226,0.18)" stroke-width="1"/>
+          <text x="22" y="140" fill="rgba(236,233,226,0.45)" font-family="Cascadia Mono, monospace" font-size="10">birth · D(0)=0 · the zero point</text>
+          <!-- starve curve: rises to 0.3420 -->
+          <path d="M 20 126 C 140 112, 280 78, 515 48" fill="none" stroke="#E8A54B" stroke-width="2.5"/>
+          <text x="365" y="44" fill="#E8A54B" font-family="Cascadia Mono, monospace" font-size="11">starve: 0.3420</text>
+          <!-- intake curve: saturates at 0.0943 -->
+          <path d="M 20 126 C 120 116, 220 108, 515 104" fill="none" stroke="#7FD4E8" stroke-width="2.5"/>
+          <text x="360" y="98" fill="#7FD4E8" font-family="Cascadia Mono, monospace" font-size="11">intake: 0.0943 (3.6x)</text>
+        </svg>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="val pos">+0.1474</div>
+          <div class="lbl">direct recall<br>(2.6&times; floor)</div>
+        </div>
+        <div class="metric">
+          <div class="val neg">&minus;0.0032</div>
+          <div class="lbl">2-hop composition<br>(at chance)</div>
+        </div>
+        <div class="metric">
+          <div class="val warm">28.3M</div>
+          <div class="lbl">full-delta body<br>SmolLM2-135M</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="links">
+      <span><b>GitHub</b> github.com/Yukki03-Lobbi/ANIMA-digital-life</span>
+      <span><b>HF</b> huggingface.co/Aria27-Yukki/ANIMA-MVO-135M</span>
+    </div>
+    <div class="sig">有死才有生 · LILITH X</div>
+  </div>
+</div>
+</body>
+</html>
