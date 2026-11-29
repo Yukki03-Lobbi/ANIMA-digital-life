@@ -167,7 +167,7 @@ them.
 |---|---|---|
 | **G1** | $\varepsilon$ never enters the causal chain — it only charges a movement tax | **Apparatus gap**, fixable; the fix is known |
 | **G2** | Composition fails (P6) | **Substrate gap**, we argue |
-| **G5** | Scale ≤ 1.7B, synthetic worlds | **Substrate / venue gap** |
+| **G5** | Scale spans 135M–1.7B, synthetic worlds | **Venue gap** |
 
 **G1 is not a refutation.** Because $\varepsilon$ only taxes and never changes a probe's answer, the
 `static` and `slow` conditions give bit-identical $D_\text{end}$ = 0.3420. The lifetime is infinite as
@@ -188,10 +188,22 @@ a property of the device. **This paper reports no lifetime result.**
 **This claim cannot be distinguished from "the paradigm is wrong" by the present data.** Separating
 them requires a stronger base, same device, rerun — falsification condition F1.
 
-### Scale ladder, pre-registered
+### Scale ladder, pre-registered, now read in full
 
-SmolLM2 135M → 360M → 1.7B, device unchanged. Two rungs are in: `p2` = −0.0032 (135M) and +0.0064
-(360M), both below floor. **The third rung is still running and is not reported.** No trend is claimed.
+SmolLM2 135M → 360M → 1.7B, device unchanged (bf16 base, fp32 adapter on all three rungs).
+Floor 0.0566 at $n=312$.
+
+| Base | adapter | `direct` | Δ | `p2` | Δ |
+|---|---:|---|---:|---|---:|
+| 135M | 28.3M | 0.2051 → 0.3462 | **+0.141** | 0.2019 → 0.1987 | **−0.0032** |
+| 360M | 78.6M | 0.2147 → 0.4295 | **+0.2147** | 0.2212 → 0.2244 | **+0.0032** |
+| 1.7B | 537M | 0.2660 → 0.9103 | **+0.6442** | 0.2468 → 0.2436 | **−0.0032** |
+
+Two lines, opposite verdicts. `direct` rises monotonically and 1.7B clears the floor by an order of
+magnitude — but that establishes retrieval, not storage: the probe prefix contains the world text.
+`p2` stays within ±0.0032 at all three rungs, far below the floor, across a 7.5× span in parameters.
+By the criterion fixed before any number was seen, that is the **third** row: the substrate hypothesis
+is weakened. We do not read this as confirmation of the substrate explanation.
 
 ## Falsification conditions
 
@@ -202,7 +214,10 @@ SmolLM2 135M → 360M → 1.7B, device unchanged. Two rungs are in: `p2` = −0.
 | **F3** | A system satisfying L1/L2/L3 exists that $D$ cannot distinguish from idling | The measure fails; the paradigm is a tautology |
 | **F4** | In a long run on the live internet, $D$ falls continuously without intervention | The title is wrong |
 
-F1 is where a reviewer should attack first, and the paper says so in the body.
+F1 has partly fired, and this repository says so. The ladder above is that execution: `p2` at −0.0032,
++0.0032 and −0.0032 across three bases. That is the "composition failing regardless of scale" column,
+but not at decisive strength — a 7.5× span is not "significantly stronger", and each rung has one seed.
+The correct statement is a precursor, not a verdict.
 
 ## What this is not
 
@@ -212,7 +227,8 @@ F1 is where a reviewer should attack first, and the paper says so in the body.
 3. There is no lifetime result. The device has no death channel: `starve` over 600 steps ends at
    $D_\text{end}$ = +0.00000.
 4. There is no composition result. P6 fails in every configuration tested.
-5. Scale ≤ 1.7B, and 1.7B is not yet read out.
+5. Scale spans 135M to 1.7B with a single seed per rung; composition is flat across all three, but
+   seed spread is not measured.
 6. The live-internet test is one controlled run of 30 ticks — enough for no safety conclusion.
 
 ## Repository layout
@@ -229,12 +245,31 @@ F1 is where a reviewer should attack first, and the paper says so in the body.
 │   ├── export_ckpt.py                checkpoint → portable safetensors delta
 │   ├── export_benchmark.py           worlds + probes → JSONL (the benchmark release)
 │   ├── desire_engine_demo.py         20k-step self-check of the thermal bath
+│   ├── run_scale_ladder.ps1          135M → 360M → 1.7B, resumable
+│   ├── reeval_ckpt.py                re-score a checkpoint without retraining
+│   ├── memprobe_train.py             does one training step fit? peak VRAM + step time
 │   ├── desire-engine.md              the bath, its clean zero, and what a real one needs
 │   └── README.md                     commands, expected numbers, caveats
 └── paper/
-    ├── To-Live-Is-to-Decay.pdf       the paper, 10 pages
+    ├── To-Live-Is-to-Decay.pdf       the paper, 11 pages
     └── to-live-is-to-decay.zh.md     full argument, in Chinese
 ```
+
+## Reproducing the ladder
+
+```powershell
+cd code
+# 135M first: 7 minutes, and it tells you the whole pipeline works
+python e32_gen.py --model HuggingFaceTB/SmolLM2-135M --steps 3000 --p2 `
+  --comp-surface --n-demo 12 --eval-entities both --kinds direct,p2
+# then 360M (~12 min) and 1.7B (~6 h) with E32_DTYPE=bf16
+.\run_scale_ladder.ps1
+```
+
+The three rungs produce `…_cs_d12_evboth_p2_bf16.json` result files whose `delta_direct` and
+`delta_p2` are the two rows of the ladder table in §6.4. The adapter checkpoints are 170 MB, 470 MB
+and 3.2 GB respectively, so they are not redistributed; the seed, split seed (20261116) and step
+count in every filename are enough to regenerate each one exactly.
 
 Related: [model](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) ·
 [benchmark](https://huggingface.co/datasets/Aria27-Yukki/ANIMA-Bench) ·
