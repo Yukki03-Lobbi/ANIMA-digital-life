@@ -5,7 +5,7 @@
 **Phase 1.** A paradigm for building digital life, the instrument that runs it, and the results —
 including the ones that went against us.
 
-[![arXiv](https://img.shields.io/badge/arXiv-pending-lightgrey)](.) [![Model](https://img.shields.io/badge/%F0%9F%A4%97-model-ffd21e)](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) [![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/To-Live-Is-to-Decay.pdf)
+[![arXiv](https://img.shields.io/badge/arXiv-pending-lightgrey)](.) [![Model](https://img.shields.io/badge/%F0%9F%A4%97-model-ffd21e)](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) [![Benchmark](https://img.shields.io/badge/%F0%9F%A4%97-benchmark-orange)](https://huggingface.co/datasets/Aria27-Yukki/ANIMA-Bench) [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) [![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/To-Live-Is-to-Decay.pdf)
 
 </div>
 
@@ -225,6 +225,9 @@ F1 is where a reviewer should attack first, and the paper says so in the body.
 │   ├── thermal_bath.py               Langevin noise source
 │   ├── andor_space.py                AND-OR world variant
 │   ├── export_ckpt.py                checkpoint → portable safetensors delta
+│   ├── export_benchmark.py           worlds + probes → JSONL (the benchmark release)
+│   ├── desire_engine_demo.py         20k-step self-check of the thermal bath
+│   ├── desire-engine.md              the bath, its clean zero, and what a real one needs
 │   └── README.md                     commands, expected numbers, caveats
 └── paper/
     ├── To-Live-Is-to-Decay.pdf       the paper, 10 pages
@@ -232,6 +235,7 @@ F1 is where a reviewer should attack first, and the paper says so in the body.
 ```
 
 Related: [model](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) ·
+[benchmark](https://huggingface.co/datasets/Aria27-Yukki/ANIMA-Bench) ·
 [dataset card](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) ·
 [research page](https://yukki03-lobbi.github.io/anima-paradigm/)
 
