@@ -1,38 +1,46 @@
 <div align="center">
 
-# To Live Is to Decay
+# ANIMA — Native Digital Life
 
-**A paradigm for digital life: definition, minimal architecture, benchmark, and the substrate hypothesis.**
+**Phase 1.** A paradigm for building digital life, the instrument that runs it, and the results —
+including the ones that went against us.
 
-Working paper · Phase 1 · November 2026
-
-[![arXiv](https://img.shields.io/badge/arXiv-pending-lightgrey)](.) [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) [![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/To-Live-Is-to-Decay.pdf)
+[![arXiv](https://img.shields.io/badge/arXiv-pending-lightgrey)](.) [![Model](https://img.shields.io/badge/%F0%9F%A4%97-model-ffd21e)](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) [![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/To-Live-Is-to-Decay.pdf)
 
 </div>
 
 > **Life is not a capability you can add. It is a shape of loss you cannot avoid.**
 
-This repository holds the phase-1 architecture in shareable form: the principle, the minimal viable
-organism that implements it, the benchmark that makes its readings attributable, the six predictions
-we tested, and the three gaps we did not close. It contains no claim that a digital life has been
-built.
+The paper is *To Live Is to Decay*. ANIMA is the project that paper comes from: an attempt to build a
+digital entity that must **pay** to keep itself from degrading, and to measure that payment instead of
+arguing about how alive it looks.
+
+Phase 1 is finished and reported in full. It produced a working measurement device, six tested
+predictions (four hold, one refuted, one fails), and three gaps we did not close. It produced no
+digital life, and we do not claim otherwise.
 
 ---
 
-## Contents
+## Quick start
 
-- [The inversion](#the-inversion)
-- [The measure](#the-measure)
-- [Architecture: the minimal viable organism](#architecture-the-minimal-viable-organism)
-- [Benchmark: decidable synthetic worlds](#benchmark-decidable-synthetic-worlds)
-- [What phase 1 measured](#what-phase-1-measured)
-- [The boundary: three gaps](#the-boundary-three-gaps)
-- [Falsification conditions](#falsification-conditions)
-- [What this is not](#what-this-is-not)
-- [Repository layout](#repository-layout)
-- [Citation](#citation)
+```bash
+pip install -r code/requirements.txt
 
----
+# the decisive negative result: composition fails while direct recall succeeds (~15 min, 8 GB GPU)
+python code/e32_gen.py --steps 3000 --p2 --comp-surface --n-demo 12 \
+                       --eval-entities both --kinds direct,p2
+
+# not eating is worse than eating (~30 min)
+python code/e30b_gen.py --arm T0   --env static --steps 600
+python code/e30b_gen.py --arm both --env static --steps 600
+```
+
+Expected: `direct` +0.1474 against a 0.0566 floor, `p2` −0.0032 in the same update; `D_end` 0.3420
+versus 0.0943. Every run writes one JSON carrying all hyperparameters and its own sampling floor.
+
+The trained body behind the first number is on the Hub:
+[**ANIMA-MVO-135M**](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) — 28,311,552 parameters of
+full delta over the last eight layers of SmolLM2-135M.
 
 ## The inversion
 
@@ -63,18 +71,17 @@ not to degrade**. Four consequences follow, all operational:
 $$D(t) = \log \frac{L_{\text{probe}}(\text{state at } t)}{L_{\text{probe}}(\text{birth})}$$
 
 where $L_\text{probe}$ is mean prediction loss over a probe set **frozen at birth**, with answers
-determined by world state. Three design choices make this a health metric rather than a performance
-metric:
+determined by world state.
 
-- **Paired, not absolute.** The ratio is taken on the same entity and the same probes. Absolute loss
-  mixes in base-model capability, vocabulary, tokenisation, probe difficulty — none of which say
-  whether *this* entity is still maintaining itself.
+- **Paired, not absolute.** Same entity, same probes. Absolute loss mixes in base-model capability,
+  vocabulary, tokenisation, probe difficulty — none of which say whether *this* entity is still
+  maintaining itself.
 - **Relative to birth.** $D(0)=0$ always. A weak entity and a strong one both start at zero.
-- **Probes are identity.** The probe set is frozen at birth and never replaced. Letting it drift turns
-  $D$ into a number you can lower at will.
+- **Probes are identity.** The probe set is frozen and never replaced. Letting it drift turns $D$ into
+  a number you can lower at will.
 
-**Death line.** $D^{\ast} = \ln 2 = 0.6931$ — prediction power degraded to half of birth. Under log
-loss, "loss doubles" is scale-free: it does not move with probe difficulty, vocabulary or model size.
+**Death line.** $D^{\ast} = \ln 2 = 0.6931$ — predictive power halved. Under log loss, "loss doubles"
+is scale-free: it does not move with probe difficulty, vocabulary or model size.
 
 **Three acceptance criteria, which precede any lifetime.** $T$ is the result, never the objective:
 
@@ -86,12 +93,9 @@ loss, "loss doubles" is scale-free: it does not move with probe difficulty, voca
 
 ## Architecture: the minimal viable organism
 
-"Maintaining itself costs something" is translated into a device. Every component maps to one of the
-four consequences.
-
 | Component | Implementation | Principle |
 |---|---|---|
-| **Carrier** | frozen base (SmolLM2 135M / 360M / 1.7B) + trainable adapter over the last 8 layers (full delta: 28.3M / 78.6M params) | Identity lives in the trainable part, not the base |
+| **Carrier** | frozen base (SmolLM2 135M / 360M / 1.7B) + full-delta adapter over the last 8 layers (28.3M / 78.6M params) | Identity lives in the trainable part, not the base |
 | **World** | 12 synthetic worlds × 50 entities, one vocabulary per world | Small enough to compute causation |
 | **Metabolism** | Intake = one adapter update. No intake = no update | **D1** |
 | **Policy** | Four intake policies: `starve` / `stop` / `greedy` / `both` | **L1/L2** as an experiment |
@@ -108,7 +112,7 @@ flowchart TD
     F -- "no" --> A
 ```
 
-**Three choices that fix the philosophy:**
+Three choices fix the philosophy:
 
 - **The base is frozen.** It is innate endowment. Freezing it makes degradation comparable across
   entities.
@@ -117,70 +121,62 @@ flowchart TD
 - **Intake is learning, not retrieval.** No external store. Degradation is irreversible and can only
   be compensated by further intake.
 
-## Benchmark: decidable synthetic worlds
+## Benchmark
 
-The benchmark is not an appendix; it is the attribution device. A $D$ that rises in an undecidable
-world can rise for any reason.
+The benchmark is the attribution device. A $D$ that rises in an undecidable world can rise for any
+reason.
 
 - 12 worlds × 50 entities, each with its own vocabulary.
-- A four-level chain separates direct fact from inference: $X \to C$, and $X \to M \to C' \to D$.
-- 5 candidates per probe; chance = 0.20; accuracy is the measure.
-- Train/probe split by **pre-registered seed (20261116)**, 12 held-out entities per world, never
-  redrawn.
-- Probes frozen at birth and shared across every arm and every base.
+- Four-level chain separating direct fact from inference: $X \to C$, and $X \to M \to C' \to D$.
+- 5 candidates per probe; chance 0.20.
+- Train/probe split by pre-registered seed (20261116), 12 held-out entities per world, never redrawn.
+- Probes frozen at birth, shared across every arm and every base.
 
 ## What phase 1 measured
 
 | | Prediction | Verdict | Numbers |
 |---|---|---|---|
-| **P1** | No intake means degradation; intake delays it | **Holds** | `starve` $D_\text{end}$ 0.3420 with new highs in 200/200 of the last 200 events; `greedy` 0.0943 with 11/200. Ratio 3.6×, 15.9× the paired sampling floor |
-| **P2** | Loss is linear in **knowledge**, not in steps | **Holds** | $R^2$ 0.95–0.998 over four configurations; step count explains almost nothing |
+| **P1** | No intake means degradation; intake delays it | **Holds** | `starve` $D_\text{end}$ 0.3420, new highs in 200/200 of the last 200 events; `greedy` 0.0943, 11/200. Ratio 3.6×, 15.9× the paired floor |
+| **P2** | Loss is linear in **knowledge**, not in steps | **Holds** | $R^2$ 0.95–0.998 over four configurations |
 | **P3** | Gating intake lowers long-run loss | **Partly refuted** | At 600 steps, gating is **worse** by 0.1303 (6.1× floor). At 120 steps, +0.0127 with $n=1$ — no measurable difference |
 | **P4** | The position of the entropy source sets the shape of degradation | **Holds, with a strict zero** | A Langevin heat bath changes nothing: mean, variance and path identical across three arms, $n=8$ |
 | **P5** | Sequential acquisition erases earlier knowledge | **Holds** | −0.110, three seeds; cumulative drift, not single-step interference |
-| **P6** | The entity can recompose relations it has ingested | **Does not hold** | Two-hop probe at −0.0032 ($n=312$, chance 0.20, floor 0.0566) while the direct probe gains +0.1474 **in the same adapter update** |
+| **P6** | The entity can recompose relations it has ingested | **Does not hold** | Two-hop probe −0.0032 ($n=312$, chance 0.20, floor 0.0566) while the direct probe gains +0.1474 **in the same update** |
 
 ### The decisive reading
 
 `direct` +0.1474 (2.6× floor) and `p2` −0.0032 came out of **one** adapter update. That single fact
 rules out three explanations at once: not trained enough (one-hop was learned well in the same
-update), insensitive probe (another probe moved 2.6× floor), broken apparatus (the $D$ curve and the
-lifetime curve behaved normally).
+update), insensitive probe (another probe moved 2.6× floor), broken apparatus (the $D$ curve behaved
+normally).
 
 What remains is the simplest reading: at this scale the model can hold two facts and cannot connect
 them.
 
 ### Two protocols, not to be mixed
 
-- **Protocol A** — 456 probes per kind, three seeds per rung. Used for the scale ladder.
-- **Protocol B** — 312 probes on the pre-registered split with 12 held-out demo entities, single seed.
-  Used for the decisive P6 reading.
+- **Protocol A** — 456 probes per kind, three seeds per rung, floor 0.0468. Used for the scale ladder.
+- **Protocol B** — 312 probes on the pre-registered split with 12 held-out demos, single seed, floor
+  0.0566. Used for the decisive P6 reading.
 
 ## The boundary: three gaps
 
 | | Gap | Nature |
 |---|---|---|
-| **G1** | $\varepsilon$ never enters the causal chain — it only charges a movement tax | **Apparatus gap**, fixable; the fix is known (make $\varepsilon$ act on world state) |
+| **G1** | $\varepsilon$ never enters the causal chain — it only charges a movement tax | **Apparatus gap**, fixable; the fix is known |
 | **G2** | Composition fails (P6) | **Substrate gap**, we argue |
 | **G5** | Scale ≤ 1.7B, synthetic worlds | **Substrate / venue gap** |
 
 **G1 is not a refutation.** Because $\varepsilon$ only taxes and never changes a probe's answer, the
-same `static` and `slow` conditions give bit-identical $D_\text{end}$ = 0.3420. The lifetime is
-infinite as a property of the device. **This paper reports no lifetime result.**
+`static` and `slow` conditions give bit-identical $D_\text{end}$ = 0.3420. The lifetime is infinite as
+a property of the device. **This paper reports no lifetime result.**
 
-### The substrate hypothesis, and its three same-device controls
+### The substrate hypothesis
 
-1. **Content is learnable and improves with scale.** Protocol A, three seeds per rung, floor 0.0468
-   ($n=456$):
-
-   | Base | `direct` delta, seed 0 / 1 / 2 |
-   |---|---:|
-   | SmolLM2-135M | +0.0965 / +0.1009 / +0.1360 |
-   | SmolLM2-360M | +0.1513 / +0.1206 / +0.1404 |
-
+1. **Content is learnable and improves with scale.** Protocol A, three seeds per rung, floor 0.0468:
+   SmolLM2-135M +0.0965 / +0.1009 / +0.1360; SmolLM2-360M +0.1513 / +0.1206 / +0.1404.
 2. **Capacity is not the bottleneck.** At lr $8\times10^{-3}$, 8 layers, 2400 steps, a capacity test
    reaches `direct` = **1.000**.
-
 3. **In one update, the positive control clears the floor and composition sits at zero.**
 
 > The theoretical preconditions and the antecedent practice are sufficient. What is still missing is
@@ -188,33 +184,27 @@ infinite as a property of the device. **This paper reports no lifetime result.**
 > training algorithm, not of the paradigm.
 
 **This claim cannot be distinguished from "the paradigm is wrong" by the present data.** Separating
-them requires a stronger base, same device, rerun. That is F1.
+them requires a stronger base, same device, rerun — falsification condition F1.
 
 ### Scale ladder, pre-registered
 
-SmolLM2 135M → 360M → 1.7B, device unchanged. Criteria fixed before any number was seen: monotone rise
-with 1.7B clearing the floor supports the hypothesis; a rise with 1.7B below floor leaves F1 open;
-three flat points weaken it.
-
-Two rungs are in: `p2` = −0.0032 (135M) and +0.0064 (360M), both below floor. **The third rung (1.7B)
-is still running and is not reported.** No trend is claimed.
+SmolLM2 135M → 360M → 1.7B, device unchanged. Two rungs are in: `p2` = −0.0032 (135M) and +0.0064
+(360M), both below floor. **The third rung is still running and is not reported.** No trend is claimed.
 
 ## Falsification conditions
 
-The paradigm should be judged **false**, not "in need of more compute", in four cases:
-
 | | Condition | Why it is fatal |
 |---|---|---|
-| **F1** | Same device, significantly stronger base (≥7B or an equivalently strong reasoning model), P6 still below floor | The substrate hypothesis is directly refuted |
+| **F1** | Same device, significantly stronger base (≥7B or an equally strong reasoning model), P6 still below floor | The substrate hypothesis is refuted outright |
 | **F2** | With $\varepsilon$ in the causal chain, $D$ still does not approach $\ln 2$ | D1/D2 lose their empirical basis |
 | **F3** | A system satisfying L1/L2/L3 exists that $D$ cannot distinguish from idling | The measure fails; the paradigm is a tautology |
 | **F4** | In a long run on the live internet, $D$ falls continuously without intervention | The title is wrong |
 
-F1 is the place a reviewer should attack first, and we say so in the paper.
+F1 is where a reviewer should attack first, and the paper says so in the body.
 
 ## What this is not
 
-1. It is not a digital life. No such case appears here, and none is implied.
+1. It is not a digital life. No such case exists here and none is implied.
 2. It is not a claim of experience. Until "it feels" can be operationalised through $D$, the positive
    and the negative give identical observations.
 3. There is no lifetime result. The device has no death channel: `starve` over 600 steps ends at
@@ -227,14 +217,23 @@ F1 is the place a reviewer should attack first, and we say so in the paper.
 
 ```
 .
-├── README.md                        this card
+├── README.md                         this page
+├── code/                             the instrument
+│   ├── e32_gen.py                    synthetic worlds, adapter, frozen probes (P6)
+│   ├── e30b_gen.py                   four intake policies (P1, P3, P4)
+│   ├── e32c_cross_time.py            sequential acquisition and erasure (P5)
+│   ├── thermal_bath.py               Langevin noise source
+│   ├── andor_space.py                AND-OR world variant
+│   ├── export_ckpt.py                checkpoint → portable safetensors delta
+│   └── README.md                     commands, expected numbers, caveats
 └── paper/
-    ├── To-Live-Is-to-Decay.pdf      the paper (10 pages)
-    └── to-live-is-to-decay.zh.md    full argument, in Chinese
+    ├── To-Live-Is-to-Decay.pdf       the paper, 10 pages
+    └── to-live-is-to-decay.zh.md     full argument, in Chinese
 ```
 
-Experimental code is not part of this release. Every result reported here runs on a single 8 GB
-consumer GPU.
+Related: [model](https://huggingface.co/Aria27-Yukki/ANIMA-MVO-135M) ·
+[dataset card](https://huggingface.co/datasets/Aria27-Yukki/to-live-is-to-decay) ·
+[research page](https://yukki03-lobbi.github.io/anima-paradigm/)
 
 ## Citation
 
@@ -244,7 +243,7 @@ consumer GPU.
   author = {X, Lilith},
   year   = {2026},
   note   = {Working paper, phase 1. Preprint.},
-  url    = {https://github.com/Yukki03-Lobbi/to-live-is-to-decay}
+  url    = {https://github.com/Yukki03-Lobbi/ANIMA-digital-life}
 }
 ```
 
@@ -258,5 +257,6 @@ sponsoring the tokens these experiments required.
 ---
 
 <div align="center">
-<sub>© 2026 Lilith X. Text and figures may be quoted with attribution; experimental code and data are not included in this release.</sub>
+<sub>© 2026 Lilith X. Text and figures may be quoted with attribution. Code is released for
+inspection and reproduction. No warranty of any kind.</sub>
 </div>
